@@ -48,9 +48,11 @@ object UpdateChecker {
      * 只要有一个能通就返回，全都不通才报失败。
      */
     private val MANIFEST_URLS = listOf(
+        // 1) jsDelivr：国内有节点，最快，但分支引用会被它缓存十几个小时
         "https://cdn.jsdelivr.net/gh/$REPO@main/version.json",
-        "https://fastly.jsdelivr.net/gh/$REPO@main/version.json",
+        // 2) raw：不缓存，用来复核 1) 是不是旧货（顺序不能挪，见 check()）
         "https://raw.githubusercontent.com/$REPO/main/version.json",
+        "https://fastly.jsdelivr.net/gh/$REPO@main/version.json",
         "https://github.com/$REPO/raw/main/version.json"
     )
 
@@ -64,18 +66,27 @@ object UpdateChecker {
      * 全部地址都失败时返回 null —— 调用方据此显示"检查失败"，不要瞎猜。
      */
     fun check(): UpdateInfo? {
-        // CDN 会按路径缓存（jsDelivr 的 gh 通道最长能压 12 小时），光靠请求头
-        // Cache-Control: no-cache 是拦不住边缘节点的。缓存住旧清单的后果很具体：
-        // 里面还是上一次的 sha256，配上刚发的新 APK，校验必然失败，更新直接卡死。
-        // 所以每次带一个时间戳查询参数 —— jsDelivr 和 GitHub 都把它算进缓存键。
+        // 清单是"可变文件"，而 CDN 天生讨厌可变文件：
+        //   · jsDelivr 的 gh 通道按分支缓存，实测十几分钟前发布的清单它还吐旧的那份，
+        //     请求头 Cache-Control: no-cache 和 ?t= 时间戳都拦不住；
+        //   · raw.githubusercontent 基本不缓存，适合当"真值源"，但在国内经常连不上。
+        // 所以这里不指望单点可靠，用"快 + 准"两段式：
+        //   1) 先问 jsDelivr，快；只要它说确实有更新的版本，立刻采信返回；
+        //   2) 它说"没有更新"时不能就此收工（可能只是它的缓存旧了），
+        //      再用 raw 复核一次，两个源取到更高的 versionCode 为准。
+        // 这样正常情况一次请求就结束，被缓存骗的情况也能纠正过来。
         val bust = System.currentTimeMillis().toString()
-        for (base in MANIFEST_URLS) {
+        var best: UpdateInfo? = null
+        for ((idx, base) in MANIFEST_URLS.withIndex()) {
             val url = if (base.contains("?")) "$base&t=$bust" else "$base?t=$bust"
-            val text = httpGet(url) ?: continue
-            val info = parse(text) ?: continue
-            return info
+            val info = parse(httpGet(url) ?: continue) ?: continue
+            if (best == null || info.versionCode > best.versionCode) best = info
+            // 有比当前安装的版本新的，立刻用，不再多等后面的源
+            if (info.versionCode > BuildConfig.VERSION_CODE) return info
+            // 第 0、1 个源（jsDelivr + raw）都看过且都没有新版，就认定没更新
+            if (idx >= 1) break
         }
-        return null
+        return best
     }
 
     private fun parse(text: String): UpdateInfo? = try {
