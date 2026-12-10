@@ -1144,5 +1144,9 @@ CalcVault-1.0.16-online.apk      876,140 B   sha256 5e6480abb1dbdb40e0b055ed5820
 发版一条命令：`bash tools/publish_repo.sh` —— 拉最近一次成功的 Actions artifact →
 按实际产物写 `version.json` 的 sha256 → 推源码 → `gh release upload --clobber`。
 
+> 同一份代码每次构建出来的 APK **字节并不相同**（zip 内条目时间戳不同，大小可能一模一样）。
+> 所以 `version.json` 里的 sha256 必须按当次实际产物生成，绝不能复用上一次的值，
+> 否则客户端下载完校验不过，更新会一直失败。`publish_repo.sh` 每次都会重算。
+
 > 踩坑记录：Coze 云盘（FUSE）会把扩展名为 `.apk` 的文件内容清成全 0（大小对、内容全零，
 > 连 `cp` / `dd` / `cat >` 都一样）。落盘时改名 `.apk.bin` 就正常，发 Release 前再还原成 `.apk`。
