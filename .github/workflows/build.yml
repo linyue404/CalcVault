@@ -1,15 +1,25 @@
 name: build-apk
 
-# 在 GitHub 上直接出包：push 之后到 Actions 里下载 artifact 就是可安装的 APK。
-# 不需要本地装 Android SDK，runner 自带。
+# 全部构建都在 GitHub 上做，本地产物不再参与发布。
+#   push 到 main        → 出两个签名 release 包，存成 artifact
+#   打 tag v1.0.x       → 额外自动建 Release 并把两个 APK 挂上去
+#   手动 workflow_dispatch → 同上，只出 artifact
+#
+# 签名私钥不入库，放在仓库 Settings → Secrets and variables → Actions：
+#   KEYSTORE_BASE64   base64 -w0 signing/calcvault-release.jks
+#   KEYSTORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD
 
 on:
   push:
     branches: [ main, master ]
+    tags: [ 'v*' ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
-  debug-apk:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -28,50 +38,74 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      # 有 flavor 之后，任务名是 test<Flavor><BuildType>UnitTest
+      # 从 Secrets 还原签名私钥与 keystore.properties（两者都在 .gitignore 里）
+      - name: Restore signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::缺少 KEYSTORE_BASE64，release 包没法签名"
+            exit 1
+          fi
+          mkdir -p signing
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > signing/calcvault-release.jks
+          {
+            echo "storeFile=signing/calcvault-release.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > keystore.properties
+
+      # flavor 化之后任务名带 flavor，且 lintVitalRelease 有歧义，必须分开 -x
       - name: Unit tests
-        run: gradle :app:testOfflineDebugUnitTest --no-daemon
+        run: gradle :app:testOfflineReleaseUnitTest --no-daemon --stacktrace
 
-      - name: Assemble debug APK (offline + online)
-        run: gradle :app:assembleOfflineDebug :app:assembleOnlineDebug --no-daemon
+      - name: Assemble release APK (offline + online)
+        run: >
+          gradle :app:assembleOfflineRelease :app:assembleOnlineRelease
+          --no-daemon --stacktrace
+          -x lintVitalOfflineRelease -x lintVitalOnlineRelease
 
-      - name: Upload APK
+      - name: Collect APK
+        run: |
+          set -e
+          VERSION=$(grep -m1 'versionName' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          mkdir -p dist
+          cp app/build/outputs/apk/offline/release/app-offline-release.apk "dist/CalcVault-${VERSION}-offline.apk"
+          cp app/build/outputs/apk/online/release/app-online-release.apk  "dist/CalcVault-${VERSION}-online.apk"
+          cd dist && sha256sum *.apk | tee SHA256SUMS.txt
+
+      - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: CalcVault-debug-apk
-          path: app/build/outputs/apk/*/debug/*.apk
+          name: CalcVault-release-apk
+          path: dist/*
           if-no-files-found: error
 
-  # 想同时出签名 release 包时，在仓库 Settings → Secrets 里配好这四个：
-  #   KEYSTORE_BASE64   (base64 -w0 your.jks)
-  #   KEYSTORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD
-  # 然后删掉下面的 if: false。
-  release-apk:
-    if: false
+  # 只有打 tag 才发 Release，避免每次 push 都污染 Releases 页
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: android-actions/setup-android@v3
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-      - name: Restore keystore
-        run: |
-          mkdir -p signing
-          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > signing/calcvault-release.jks
-          cat > keystore.properties <<EOF
-          storeFile=signing/calcvault-release.jks
-          storePassword=${{ secrets.KEYSTORE_PASSWORD }}
-          keyAlias=${{ secrets.KEY_ALIAS }}
-          keyPassword=${{ secrets.KEY_PASSWORD }}
-          EOF
-      - name: Assemble release APK
-        run: gradle :app:assembleOfflineRelease :app:assembleOnlineRelease -x lintVitalRelease --no-daemon
-      - uses: actions/upload-artifact@v4
+      - uses: actions/download-artifact@v4
         with:
           name: CalcVault-release-apk
-          path: app/build/outputs/apk/*/release/*.apk
+          path: dist
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -e
+          gh release create "$TAG" dist/* \
+            --repo "${{ github.repository }}" \
+            --title "CalcVault $TAG" \
+            --generate-notes \
+          || gh release upload "$TAG" dist/* \
+            --repo "${{ github.repository }}" --clobber
