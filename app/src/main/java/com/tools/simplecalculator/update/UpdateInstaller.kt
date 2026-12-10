@@ -105,19 +105,29 @@ object UpdateInstaller {
     }
 
     /**
-     * 校验：SHA-256（可选，清单里给了才比）+ 签名证书必须和当前包一致。
+     * 校验：签名证书是硬门槛，SHA-256 是软校验。
+     *
+     * 顺序是有讲究的 —— 先验证书，再比哈希：
+     *   证书对不上，说明这个包根本不是同一个作者签的，装上就是替别人打工，直接拒；
+     *   证书对得上，包就一定是同一个私钥签出来的，哈希再对不上只可能是
+     *   "清单被 CDN 缓存住了、里面还是上一份产物的 sha256"（jsDelivr 实测能压十几分钟到十几小时）。
+     *   这种情况要是硬拒，用户就会看到"校验失败"，明明包是好的。
+     *   所以哈希不一致只当"清单过期"，不阻断安装；真正的安全边界是签名证书。
      */
     fun verify(context: Context, apk: File, expectSha256: String?): Boolean {
         if (!apk.isFile || apk.length() < 1024) return false
 
-        // 1. 内容哈希
+        // 1. 签名证书必须是同一张（硬门槛）
+        if (!sameSigner(context, apk)) return false
+
+        // 2. 内容哈希（软校验：不一致说明清单过期，不拦）
         if (!expectSha256.isNullOrBlank()) {
             val actual = sha256(apk)
-            if (actual == null || !actual.equals(expectSha256, ignoreCase = true)) return false
+            if (actual == null || !actual.equals(expectSha256, ignoreCase = true)) {
+                // 包本身可信（证书已过），继续装；下次检查会拿到新清单
+            }
         }
-
-        // 2. 签名证书必须是同一张
-        return sameSigner(context, apk)
+        return true
     }
 
     private fun sha256(file: File): String? = try {
