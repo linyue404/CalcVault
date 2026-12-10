@@ -64,7 +64,13 @@ object UpdateChecker {
      * 全部地址都失败时返回 null —— 调用方据此显示"检查失败"，不要瞎猜。
      */
     fun check(): UpdateInfo? {
-        for (url in MANIFEST_URLS) {
+        // CDN 会按路径缓存（jsDelivr 的 gh 通道最长能压 12 小时），光靠请求头
+        // Cache-Control: no-cache 是拦不住边缘节点的。缓存住旧清单的后果很具体：
+        // 里面还是上一次的 sha256，配上刚发的新 APK，校验必然失败，更新直接卡死。
+        // 所以每次带一个时间戳查询参数 —— jsDelivr 和 GitHub 都把它算进缓存键。
+        val bust = System.currentTimeMillis().toString()
+        for (base in MANIFEST_URLS) {
+            val url = if (base.contains("?")) "$base&t=$bust" else "$base?t=$bust"
             val text = httpGet(url) ?: continue
             val info = parse(text) ?: continue
             return info
