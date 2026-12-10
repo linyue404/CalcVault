@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 注意：字符串资源会被 R8 保留，不要在 strings 里写任何暗示"保险箱/私密/加密/隐藏/假空间"的字样，
+         否则反编译能读到全部字符串。这里的措辞刻意保持中性。 -->
+    <string name="app_name">加密保险箱</string>
+
+    <!-- 伪装外壳的四个名字（都在桌面显示，不要出现敏感词） -->
+    <string name="disguise_calculator">加密保险箱</string>
+    <string name="disguise_weather">天气</string>
+    <string name="disguise_notes">备忘录</string>
+    <string name="disguise_scanner">扫描仪</string>
+
+    <!-- 计算器 -->
+    <string name="calc_error">错误</string>
+
+    <!-- 设置流程（措辞中性：只说"密码"和"备用密码"） -->
+    <string name="setup_main_title">设置密码</string>
+    <string name="setup_main_hint">至少 4 位数字</string>
+    <string name="setup_confirm_title">再次输入</string>
+    <string name="setup_confirm_hint">确认刚才的密码</string>
+    <string name="setup_decoy_title">设置备用密码</string>
+    <string name="setup_decoy_hint">至少 4 位数字，且与上一个不同</string>
+    <string name="setup_mismatch">两次输入不一致</string>
+    <string name="setup_too_short">至少 4 位</string>
+    <string name="setup_same">不能与上一个相同</string>
+    <string name="setup_failed">初始化失败，请重试</string>
+    <string name="setup_seed_title">选择几张照片</string>
+    <string name="setup_seed_hint">也可以稍后在应用内添加</string>
+    <string name="setup_pick">选择照片</string>
+    <string name="setup_skip">跳过</string>
+    <string name="setup_importing">导入中…</string>
+    <string name="setup_seeded">已放入 %1$d 张</string>
+
+    <!-- 内容列表 -->
+    <string name="vault_empty_hint">从右下角「＋」导入照片、视频、文件，或写一条便签</string>
+    <string name="vault_empty">还没有内容</string>
+    <string name="help_button">关于与支持</string>
+    <string name="help_menu_title">Encrypted Vault</string>
+    <string name="help_about">软件介绍</string>
+    <string name="help_sponsor">支持开发</string>
+    <string name="about_title">Encrypted Vault 软件介绍</string>
+    <string name="about_intro">Encrypted Vault 是一款纯本地加密相册保险箱，桌面伪装成普通计算器。照片、视频、便签和文件都在设备内以 AES-256-GCM 加密保存，不申请 INTERNET 权限、不上传云端。支持主/副双密码双空间、自绘安全键盘、防截屏录屏、EXIF/GPS 剥离、导入后清理相册原图、指纹解锁和伪装损坏模式。\n\n【核心优势】\n· 纯本地：不联网、不上传，数据留在设备里（离线版不含任何网络权限；联网版只在"检查更新"时访问一次版本清单，以及下载安装包本身）。\n· AES-256-GCM + Keystore：逐文件加密，密钥绑定设备，拷走文件也难解开。\n· 双密码双空间：主密码进真空间，副密码进假空间；假空间同样能正常存照片，借手机不露馅。\n· 计算器伪装 + 自绘安全键盘：不调用系统输入法，降低按键被记录风险；保险箱界面防截屏、防录屏。\n· 导入即加密，剥离隐私元数据：删除 EXIF/GPS 等信息，并尽力删除相册原图、清 MediaStore；删不掉会明确提示，不制造“假安全”。\n· 不止照片：视频无损重封装、便签、音频、任意文件统一加密管理。\n· 日常好用：日期分组、分类筛选、双指缩放列数、多选删除、导出、改密、指纹解锁、伪装损坏模式。\n\n【一句话】\n把私密照片、视频、便签和文件锁进本地加密空间，桌面只看到一个普通计算器。\n\n【重要提示】\n密钥绑定设备，卸载或换机可能导致数据永久丢失；云相册同步、第三方相册缓存等平台行为不受本 App 控制。</string>
+    <string name="sponsor_headline">支持开发</string>
+    <string name="sponsor_sub">你的支持，是持续维护与更新的动力</string>
+    <string name="sponsor_wechat">微信赞赏</string>
+    <string name="sponsor_alipay">支付宝</string>
+    <string name="sponsor_footer">感谢支持</string>
+    <string name="sponsor_hint">长按图片可保存，扫码后随意打赏，不影响任何功能</string>
+    <string name="qr_hint">长按图片保存到相册 · 点击空白处关闭</string>
+    <string name="qr_saved">已保存到相册</string>
+    <string name="qr_save_failed">保存失败，可尝试截屏</string>
+    <string name="qr_save_no_perm">没有存储权限，无法保存</string>
+    <string name="vault_video_unplayable">系统播放器打不开这个视频</string>
+    <string name="vault_add">＋</string>
+    <string name="vault_importing">导入中 %1$d/%2$d</string>
+    <string name="vault_imported">已添加 %1$d 个</string>
+    <string name="vault_imported_keep">已添加 %1$d 个（源文件未删除）</string>
+    <string name="add_from_gallery">从相册导入（图片/视频）</string>
+    <string name="add_from_files">从文件导入（任意文件）</string>
+    <string name="add_note">新建便签</string>
+    <string name="vault_filter_image">图片</string>
+    <string name="vault_filter_video">视频</string>
+    <string name="vault_filter_audio">音频</string>
+    <string name="vault_filter_file">文件</string>
+    <string name="vault_filter_note">便签</string>
+    <string name="vault_audio_play">▶ 播放</string>
+    <string name="vault_audio_pause">⏸ 暂停</string>
+    <string name="vault_open_with">用其他应用打开</string>
+    <string name="vault_first_one">已经是第一张了</string>
+    <string name="vault_last_one">已经是最后一张了</string>
+    <string name="vault_open_failed">打不开：没有能处理这个文件的应用</string>
+    <string name="vault_video_failed_code">视频无法播放（%1$d/%2$d）</string>
+    <string name="vault_bio_howto">以后进保险箱不用再输密码：\n\n在计算器界面，按住「=」键约 1 秒（长按），就会弹指纹。\n\n之所以不放在界面上，是因为一个计算器上出现指纹图标就等于告诉别人「这里面有东西」。这个手势没有任何提示，只有你自己知道。</string>
+    <string name="note_back">返回</string>
+    <string name="note_save">保存</string>
+    <string name="note_hint">在这里写点什么…（内容加密存储，不联网）</string>
+    <string name="note_empty">内容为空，没有保存</string>
+    <string name="note_saved">已保存</string>
+    <string name="note_save_failed">保存失败</string>
+    <string name="note_deleted">已删除</string>
+    <string name="note_untitled">便签</string>
+    <string name="vault_import_failed">导入失败，原图未删除</string>
+    <string name="vault_import_failed_reason">导入失败：%1$s，原图未删除</string>
+    <string name="reason_not_media">不是图片或视频</string>
+    <string name="reason_decode">解码失败</string>
+    <string name="reason_write">写盘失败</string>
+    <string name="reason_verify">写入校验未通过</string>
+    <string name="reason_video">视频容器不支持</string>
+    <string name="reason_oom">内存不足</string>
+    <string name="reason_unknown">未知错误</string>
+    <string name="vault_delete_denied">未获得删除授权，原图仍留在相册</string>
+    <string name="vault_leftover">已导入 %1$d 张；%2$d 张相册原图没能自动删除</string>
+    <string name="vault_leftover_title">导入成功，原图没删掉</string>
+    <string name="vault_leftover_msg">照片已经加密存进保险箱了（%1$d 张），不用再导一次。
+
+剩下 %2$d 张相册原图，系统不允许本应用直接删除，需要你在系统相册里手动删一次。现在删是安全的——保险箱里已经有加密备份。
+
+删不掉也不影响使用，只是相册里还留着一份没加密的原图。</string>
+    <string name="vault_leftover_retry">重试自动删除</string>
+    <string name="vault_leftover_ok">稍后自己删</string>
+    <string name="vault_retry_ok">原图已删除</string>
+    <string name="vault_retry_fail">仍有 %1$d 张删不掉，只能到相册手动删</string>
+    <string name="vault_remove">移除</string>
+    <string name="vault_remove_confirm">确定移除这张？</string>
+    <string name="vault_skin">外观</string>
+    <string name="vault_skin_failed">切换失败，请重试</string>
+    <string name="vault_skin_done">已切换为「%1$s」，桌面图标可能要几秒后才刷新</string>
+    <!-- 多选 / 导出 / 改密码 -->
+    <string name="vault_title">内容</string>
+    <string name="vault_select">选择</string>
+    <string name="vault_cancel">取消</string>
+    <string name="vault_delete">删除</string>
+    <string name="vault_delete_confirm">确定删除选中的 %1$d 张？</string>
+    <string name="vault_deleted">已删除 %1$d 张</string>
+    <string name="vault_pin">密码</string>
+    <string name="vault_export">导出</string>
+    <string name="vault_export_done">已导出 %1$d 张到相册</string>
+    <string name="vault_export_done_one">已导出到相册</string>
+    <string name="vault_export_failed">导出失败</string>
+    <string name="vault_export_no_perm">没有存储权限，无法导出</string>
+    <string name="vault_skipped">%1$d 张无法导入</string>
+    <string name="vault_selected">已选 %1$d 张</string>
+
+    <!-- 改密码 -->
+    <string name="pin_old_title">输入当前密码</string>
+    <string name="pin_new_title">设置新密码</string>
+    <string name="pin_confirm_title">再次输入新密码</string>
+    <string name="pin_wrong">密码错误</string>
+    <string name="pin_changed">密码已修改</string>
+    <string name="pin_change_failed">修改失败，请重试</string>
+    <string name="pin_too_short">至少 4 位</string>
+    <string name="pin_mismatch">两次输入不一致</string>
+    <!-- 日期筛选 -->
+    <string name="vault_filter_title">按时间筛选</string>
+    <string name="vault_filter_all">全部</string>
+    <string name="vault_filter_today">今天</string>
+    <string name="vault_filter_week">本周</string>
+    <string name="vault_filter_month">本月</string>
+
+    <!-- 隐藏菜单（长按标题） -->
+    <string name="vault_more">更多</string>
+    <string name="vault_bio_on">开启指纹解锁</string>
+    <string name="vault_bio_off">关闭指纹解锁</string>
+    <string name="vault_bio_enabled">指纹解锁已开启</string>
+    <string name="vault_bio_disabled">指纹解锁已关闭</string>
+    <string name="vault_bio_failed">指纹设置失败，请改用密码</string>
+    <string name="bio_title">指纹验证</string>
+
+    <!-- 伪装成"数据损坏" -->
+    <string name="vault_mask_enable">开启伪装模式</string>
+    <string name="vault_mask_disable">关闭伪装模式</string>
+    <string name="vault_shot_enable">允许截屏（排障用）</string>
+    <string name="vault_shot_disable">恢复防截屏</string>
+    <string name="vault_shot_on">已允许截屏：本 App 界面现在可以被截屏和录屏</string>
+    <string name="vault_shot_off">已恢复防截屏</string>
+    <string name="vault_shot_warn_title">关闭防截屏？</string>
+    <string name="vault_shot_warn_msg">关闭后，保险箱内的所有界面都能被截屏、录屏，最近任务里的缩略图也会显示内容。\n\n建议只在排障时临时打开，反馈完问题立刻恢复。密码键盘不受此开关影响，始终防截屏。</string>
+    <string name="vault_shot_warn_ok">仍然关闭</string>
+    <string name="vault_mask_off">伪装模式已关闭</string>
+    <string name="vault_corrupt_title">数据已损坏</string>
+    <string name="vault_corrupt_body">无法读取此内容。\n可尝试重新安装应用。</string>
+
+    <!-- 视频 -->
+    <string name="vault_video_failed">无法播放此视频</string>
+
+    <!-- ══════════ 帮助菜单里的三项：开源仓库 / 反馈邮箱 / 检查更新 ══════════
+         措辞刻意中性：这些字符串会被 R8 原样保留在包里，
+         任何人反编译都能读到，所以不写"保险箱""加密空间"这类词。 -->
+    <string name="help_repo">开源仓库</string>
+    <string name="help_feedback">反馈与建议</string>
+    <string name="help_update">检查更新</string>
+
+    <string name="repo_title">开源仓库</string>
+    <string name="repo_body">本项目已开源，源码、更新日志和历史版本都在这里：\n\nhttps://github.com/linyue404/CalcVault\n\n欢迎 Star、提 Issue，或者直接提交改进。</string>
+    <string name="repo_open">打开仓库</string>
+
+    <string name="feedback_title">反馈与建议</string>
+    <string name="feedback_body">遇到问题、有改进想法，都可以发邮件：\n\n1834235154@qq.com\n\n邮件里带上版本号（设置 → 关于，或帮助菜单里能看到）会更容易定位问题。</string>
+    <string name="feedback_send">发邮件</string>
+    <string name="feedback_copy">复制邮箱</string>
+    <string name="feedback_copied">邮箱已复制</string>
+    <string name="feedback_no_mail">没有找到可用的邮件应用</string>
+    <string name="open_failed">没有找到可以打开此链接的应用</string>
+
+    <string name="update_title">检查更新</string>
+    <string name="update_checking">正在检查新版本…</string>
+    <string name="update_latest">已是最新版本\n\n当前版本：v%s</string>
+    <string name="update_found">发现新版本 v%s\n\n当前版本：v%s\n\n%s</string>
+    <string name="update_go">立即更新</string>
+    <string name="update_later">稍后</string>
+    <string name="update_offline_body">当前版本：v%s\n\n此版本不联网，无法在应用内自动检查。点下面的按钮打开下载页，最新版本和更新说明都在那里；下载后直接覆盖安装即可，数据不会丢。</string>
+    <string name="update_open_page">打开下载页</string>
+    <string name="update_failed">检查失败。可能是网络不通，也可能是镜像还没同步。\n\n可以直接打开下载页看看。</string>
+    <string name="update_downloading">正在下载更新… %d%%</string>
+    <string name="update_verify_failed">安装包校验没通过，已取消安装。请到下载页手动更新。</string>
+    <string name="update_install_perm">需要先允许本应用安装未知来源的应用，才能完成更新。</string>
+    <string name="update_install_perm_go">去设置</string>
+    <string name="update_install_failed">安装包打不开，请到下载页手动更新。</string>
+    <string name="update_notes_empty">本次更新主要是稳定性改进。</string>
+</resources>

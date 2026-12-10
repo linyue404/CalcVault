@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  根布局刻意不用 ScrollView：AlertDialog 的 custom panel 本身就是一个 ScrollView，
+  套两层 ScrollView 会让内层在 wrap_content 测量时拿到 0 高度，内容就"消失"了。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="20dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="20dp"
+    android:paddingBottom="4dp">
+
+    <TextView
+        android:id="@+id/aboutText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:lineSpacingExtra="5dp"
+        android:text="@string/about_intro"
+        android:textColor="#33333A"
+        android:textIsSelectable="true"
+        android:textSize="14sp" />
+</LinearLayout>

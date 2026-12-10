@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- 外壳：亮色，像一个正常的计算器 -->
+    <style name="Theme.Vault" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowBackground">@android:color/white</item>
+        <item name="colorAccent">@color/accent</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:statusBarColor">@android:color/white</item>
+        <item name="android:navigationBarColor">@android:color/white</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+
+    <style name="Theme.Vault.Calculator" parent="Theme.Vault" />
+
+    <!-- 保险箱：纯黑，避免切换瞬间白屏闪一下泄露内容 -->
+    <style name="Theme.Vault.Dark" parent="Theme.Vault">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:textColorPrimary">@color/vault_text</item>
+        <item name="android:textColorSecondary">@color/vault_text</item>
+        <item name="android:statusBarColor">@android:color/black</item>
+        <item name="android:navigationBarColor">@android:color/black</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <style name="Theme.Vault.Viewer" parent="Theme.Vault.Dark">
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+
+
+    <!--
+      对话框主题：刻意保持"极简"。
+      上一版把 windowBackground 换成圆角 shape 并改了 windowMinWidth / windowTitleStyle，
+      结果系统 AlertDialog 的布局测量被带崩，内容区一片空白。
+      结论：圆角不要从主题里改，改成 show() 之后给 decorView 换背景（见 Dialogs.kt），
+      主题这边只留颜色，保证 AlertController 拿到的仍是它预期的默认值。
+    -->
+    <style name="AppDialog" parent="Theme.AppCompat.Dialog">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsFloating">true</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimAmount">0.55</item>
+        <item name="colorAccent">@color/accent</item>
+    </style>
+
+</resources>

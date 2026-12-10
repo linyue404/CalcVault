@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- ══════════════ 一、权限：只保留“删除原图”这一件事必需的那一个 ══════════════ -->
+
+    <!-- Android 9(API 28) 及以下：删除媒体文件需要写外部存储；10+ 不再需要，走 MediaStore 授权 -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
+
+    <!-- 指纹解锁（API 28+）。只申请"用生物识别"这一条，不申请任何读取指纹数据的权限——
+         指纹模板永远留在系统里，App 拿不到，只能拿到"验证通过/不通过"这个结果。 -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+
+    <!-- 主动移除：防止某个依赖通过 manifest merger 把网络/定位权限偷偷合并进来。
+         INTERNET 不在这里处理 —— 它由 flavor 决定：
+           offline（默认，极致隐私）：src/offline/AndroidManifest.xml 里 remove 掉；
+           online（要自动检查更新）：src/online/AndroidManifest.xml 里声明。 -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" tools:node="remove" />
+
+    <!-- 刻意不声明（每一条都是攻击面）：
+         READ_MEDIA_IMAGES / READ_EXTERNAL_STORAGE  —— 选图走系统 Photo Picker，零权限
+         POST_NOTIFICATIONS                        —— 本 App 不推送任何东西
+         CAMERA / RECORD_AUDIO                     —— 不需要
+         GET_ACCOUNTS / READ_CONTACTS              —— 不需要
+         QUERY_ALL_PACKAGES                        —— 不需要（也不申请） -->
+
+    <application
+        android:name=".VaultApp"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:hasFragileUserData="false"
+        android:icon="@mipmap/ic_launcher_calc"
+        android:roundIcon="@mipmap/ic_launcher_calc_round"
+        android:label="@string/disguise_calculator"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Vault"
+        android:usesCleartextTraffic="false"
+        android:enableOnBackInvokedCallback="true"
+        tools:targetApi="33">
+
+        <!-- ────────── 1. 伪装外壳：计算器（桌面图标真正指向的 Activity） ──────────
+             它自己不带 intent-filter，桌面入口完全由下面的 activity-alias 提供。
+             exported=true 只为保证 alias 转发启动在各家 ROM 上都成立；
+             因为没有任何 intent-filter，外部无法用隐式 Intent 唤起它。 -->
+        <activity
+            android:name=".ui.calculator.CalculatorActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:screenOrientation="portrait"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:theme="@style/Theme.Vault.Calculator" />
+
+        <!-- ────────── 2. 保险箱：独立任务 + 不进最近任务 + 纯黑主题 ──────────
+             excludeFromRecents 让整个 vault 任务不出现在多任务列表；
+             FLAG_SECURE 在代码里由 SecureActivity 设置（manifest 无法声明窗口 flag）。 -->
+        <activity
+            android:name=".ui.vault.VaultActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:excludeFromRecents="true"
+            android:taskAffinity="com.tools.simplecalculator.vault"
+            android:theme="@style/Theme.Vault.Dark" />
+
+        <activity
+            android:name=".ui.vault.ViewerActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity="com.tools.simplecalculator.vault"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:theme="@style/Theme.Vault.Viewer" />
+
+        <!-- 便签编辑器：和保险箱同一个任务，同样不进最近任务 -->
+        <activity
+            android:name=".ui.qr.QrActivity"
+            android:exported="false"
+            android:label="@string/help_sponsor"
+            android:theme="@style/Theme.Vault.Dark" />
+
+        <activity
+            android:name=".ui.note.NoteEditorActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity="com.tools.simplecalculator.vault"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.Vault.Dark" />
+
+        <activity
+            android:name=".ui.setup.SetupActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity="com.tools.simplecalculator.vault"
+            android:theme="@style/Theme.Vault.Dark" />
+
+        <!-- ══════════════ 三、伪装：多套图标/名称的 activity-alias ══════════════
+             铁律：任何时刻只能有一个 alias 的 android:enabled 为 true，
+             否则桌面会出现多个图标（等于自曝）。
+             运行时用 PackageManager.setComponentEnabledSetting(..., DONT_KILL_APP) 切换。
+             每个 alias 必须有独立的一套 icon / roundIcon / label 资源。 -->
+
+        <!-- 伪装 1：计算器（默认启用） -->
+        <activity-alias
+            android:name=".alias.Calculator"
+            android:targetActivity=".ui.calculator.CalculatorActivity"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_calc"
+            android:roundIcon="@mipmap/ic_launcher_calc_round"
+            android:label="@string/disguise_calculator">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- 伪装 2：天气（默认禁用） -->
+        <activity-alias
+            android:name=".alias.Weather"
+            android:targetActivity=".ui.calculator.CalculatorActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_weather"
+            android:roundIcon="@mipmap/ic_launcher_weather_round"
+            android:label="@string/disguise_weather">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- 伪装 3：备忘录（默认禁用） -->
+        <activity-alias
+            android:name=".alias.Notes"
+            android:targetActivity=".ui.calculator.CalculatorActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_notes"
+            android:roundIcon="@mipmap/ic_launcher_notes_round"
+            android:label="@string/disguise_notes">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- 伪装 4：扫描仪（默认禁用） -->
+        <activity-alias
+            android:name=".alias.Scanner"
+            android:targetActivity=".ui.calculator.CalculatorActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_scanner"
+            android:roundIcon="@mipmap/ic_launcher_scanner_round"
+            android:label="@string/disguise_scanner">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- 只给"用其他应用打开"临时解密出来的文件开一个出口：
+             authority 带 applicationId，路径只到 cacheDir/open/，exported=false。 -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+    </application>
+</manifest>

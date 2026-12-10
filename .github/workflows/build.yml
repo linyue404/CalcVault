@@ -1,0 +1,77 @@
+name: build-apk
+
+# 在 GitHub 上直接出包：push 之后到 Actions 里下载 artifact 就是可安装的 APK。
+# 不需要本地装 Android SDK，runner 自带。
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  debug-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      # 有 flavor 之后，任务名是 test<Flavor><BuildType>UnitTest
+      - name: Unit tests
+        run: gradle :app:testOfflineDebugUnitTest --no-daemon
+
+      - name: Assemble debug APK (offline + online)
+        run: gradle :app:assembleOfflineDebug :app:assembleOnlineDebug --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: CalcVault-debug-apk
+          path: app/build/outputs/apk/*/debug/*.apk
+          if-no-files-found: error
+
+  # 想同时出签名 release 包时，在仓库 Settings → Secrets 里配好这四个：
+  #   KEYSTORE_BASE64   (base64 -w0 your.jks)
+  #   KEYSTORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD
+  # 然后删掉下面的 if: false。
+  release-apk:
+    if: false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Restore keystore
+        run: |
+          mkdir -p signing
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > signing/calcvault-release.jks
+          cat > keystore.properties <<EOF
+          storeFile=signing/calcvault-release.jks
+          storePassword=${{ secrets.KEYSTORE_PASSWORD }}
+          keyAlias=${{ secrets.KEY_ALIAS }}
+          keyPassword=${{ secrets.KEY_PASSWORD }}
+          EOF
+      - name: Assemble release APK
+        run: gradle :app:assembleOfflineRelease :app:assembleOnlineRelease -x lintVitalRelease --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CalcVault-release-apk
+          path: app/build/outputs/apk/*/release/*.apk

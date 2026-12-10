@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  只开放 cacheDir/open/ 这一个子目录给 FileProvider。
+  绝不暴露 filesDir（那里面是密文和密钥环），也不暴露整个 cacheDir。
+-->
+<paths>
+    <cache-path name="open" path="open/" />
+    <!-- 更新包下载目录。只放 update.apk 一个文件，下载完校验签名通过才会交给安装器。 -->
+    <cache-path name="apk" path="apk/" />
+</paths>

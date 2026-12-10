@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/calc_bg">
+
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/calc_bg"
+    android:orientation="vertical">
+
+    <!-- 显示区：上面一行是表达式，下面一行是结果，和系统计算器一致 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="bottom|end"
+        android:orientation="vertical"
+        android:paddingStart="24dp"
+        android:paddingEnd="24dp"
+        android:paddingBottom="12dp">
+
+        <TextView
+            android:id="@+id/expr"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="start"
+            android:fontFamily="sans-serif"
+            android:gravity="end"
+            android:maxLines="1"
+            android:textColor="@color/calc_fn"
+            android:textSize="19sp" />
+
+        <TextView
+            android:id="@+id/result"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:autoSizeMaxTextSize="64sp"
+            android:autoSizeMinTextSize="24sp"
+            android:autoSizeTextType="uniform"
+            android:fontFamily="sans-serif-light"
+            android:gravity="end"
+            android:maxLines="1"
+            android:text="0"
+            android:textColor="@color/calc_text"
+            android:textSize="56sp" />
+    </LinearLayout>
+
+    <com.tools.simplecalculator.ui.calculator.CalcKeypadView
+        android:id="@+id/keypad"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1.7" />
+
+</LinearLayout>
+
+    <!-- 左上角圆形入口：软件介绍 / 支持开发。
+         刻意做成系统"帮助"图标的样子 —— 计算器带个问号很常见，
+         带个锁或盾牌就露馅了。 -->
+    <TextView
+        android:id="@+id/help"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_gravity="top|start"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="14dp"
+        android:background="@drawable/bg_help_circle"
+        android:contentDescription="@string/help_button"
+        android:gravity="center"
+        android:text="?"
+        android:textColor="#9A9AA2"
+        android:textSize="19sp"
+        android:textStyle="bold" />
+
+</FrameLayout>

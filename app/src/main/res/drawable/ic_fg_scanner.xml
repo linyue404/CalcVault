@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 取景框四角 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M32,30h14v6h-8v8h-6z M62,30h14v14h-6v-8h-8z M32,64h6v8h8v6h-14z M70,64h6v14h-14v-6h8z" />
+    <!-- 扫描线 -->
+    <path
+        android:fillColor="#4FC3F7"
+        android:pathData="M34,52h40v5h-40z" />
+</vector>

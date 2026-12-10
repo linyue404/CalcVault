@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  联网版：只为"检查更新 + 下载安装包"这两件事开口子。
+
+  这是对"绝不声明 INTERNET"这条底线的**明确例外**，取舍写在 README 里：
+   · 拿到 INTERNET 后，理论上任何代码路径都能往外发东西 —— 安全性靠代码审计保证，不靠系统限制；
+   · 代码里只有两个地方碰网络，都在 update/ 目录下：拉 version.json（几十字节）、下载 APK；
+   · 如果你要的是"系统层面就不可能联网"，装 offline 版。
+
+  REQUEST_INSTALL_PACKAGES 是拉起系统安装器覆盖安装所必需的。
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+</manifest>

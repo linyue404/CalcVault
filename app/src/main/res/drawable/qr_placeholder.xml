@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  占位图。真正的赞赏二维码是位图（qr_wechat.png / qr_alipay.png），
+  没有入库；把同名 PNG 放进 app/src/main/res/drawable-nodpi/ 就还原了。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="120dp"
+    android:viewportWidth="120"
+    android:viewportHeight="120">
+    <path
+        android:fillColor="#1C1C22"
+        android:pathData="M0,0h120v120h-120z" />
+    <path
+        android:fillColor="#2E2E38"
+        android:pathData="M12,12h30v30h-30z M78,12h30v30h-30z M12,78h30v30h-30z" />
+    <path
+        android:fillColor="#3A7AFE"
+        android:pathData="M20,20h14v14h-14z M86,20h14v14h-14z M20,86h14v14h-14z" />
+    <path
+        android:fillColor="#4A4A56"
+        android:pathData="M54,12h10v10h-10z M54,34h10v10h-10z M54,56h10v10h-10z M54,78h10v10h-10z M54,100h10v8h-10z M76,56h10v10h-10z M98,56h10v10h-10z M76,78h32v10h-32z" />
+</vector>

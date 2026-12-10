@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  离线版（默认）：一个网络权限都没有。
+
+  这里用 tools:node="remove" 是最后一道闸 —— 就算哪天某个依赖通过 manifest merger
+  把 INTERNET 偷偷合进来，也会在这里被剥掉。装出来的包在"应用信息 → 权限"里
+  看不到任何与网络相关的条目，这是本项目的底线之一。
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission
+        android:name="android.permission.INTERNET"
+        tools:node="remove" />
+</manifest>

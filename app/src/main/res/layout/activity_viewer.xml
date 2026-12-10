@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/black">
+
+    <!--
+      图片：原始比例 fit + 双指缩放/拖动/双击放大 + 双指旋转 90°。
+      Matrix 自己算，不引第三方手势库。
+    -->
+    <com.tools.simplecalculator.ui.vault.ZoomImageView
+        android:id="@+id/image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null" />
+
+    <!--
+      视频画面用 TextureView，不用 VideoView / SurfaceView。
+      本页是 FLAG_SECURE 窗口，被安全标记的窗口会禁用 SurfaceView 的硬件叠加层，
+      结果是"声音在走、进度在跳、画面纯黑"。
+      TextureView 走 GPU 纹理合成，属于窗口内容，既受保护又能显示；
+      代价是画面比例必须自己在 Matrix 里算（setVideoScalingMode 对 SurfaceTexture 无效）。
+    -->
+    <!--
+      videoStage 是一层"不参与变换"的全屏容器：
+      画面要按原始比例做 contain，就必须把 TextureView 在某个轴上缩小，
+      而缩小后的 View 触摸命中区也跟着缩小 —— 黑边上的点按/捏合会直接丢事件。
+      所以把缩放在内层 TextureView 上做，手势交给外层全屏的 stage 接。
+    -->
+    <FrameLayout
+        android:id="@+id/videoStage"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone">
+
+        <com.tools.simplecalculator.ui.vault.ZoomTextureView
+            android:id="@+id/video"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+    </FrameLayout>
+
+    <!-- 音频 / 普通文件：不解码、不预览，给名字 + 大小 -->
+    <LinearLayout
+        android:id="@+id/panel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="24dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/panelGlyph"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="#8A8A93"
+            android:textSize="56sp" />
+
+        <TextView
+            android:id="@+id/panelTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:ellipsize="middle"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:maxLines="3"
+            android:textColor="@color/vault_text"
+            android:textSize="16sp" />
+
+        <TextView
+            android:id="@+id/panelInfo"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textColor="@color/kp_text_dim"
+            android:textSize="12sp" />
+
+        <Button
+            android:id="@+id/btnOpen"
+            style="?android:attr/borderlessButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:text="@string/vault_open_with"
+            android:textColor="@color/kp_accent"
+            android:textSize="15sp"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <!--
+      底部控制区：一整块渐变，内部的控制条自己是透明的。
+      这样铺满模式下画面能一直延伸到屏幕底部，不会出现"黑带把画面切开"的分层感。
+    -->
+    <LinearLayout
+        android:id="@+id/bottomPanel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:background="@drawable/bg_bottom_fade"
+        android:orientation="vertical"
+        android:paddingTop="28dp"
+        android:visibility="gone">
+
+        <!-- 视频：播放/暂停 + 进度 + 时间 -->
+        <LinearLayout
+            android:id="@+id/videoCtl"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="8dp"
+            android:paddingEnd="16dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/btnPlayPause"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:gravity="center"
+                android:text="▶"
+                android:textColor="#FFFFFF"
+                android:textSize="18sp" />
+
+            <SeekBar
+                android:id="@+id/seek"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:max="1000"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                android:progressBackgroundTint="#66FFFFFF"
+                android:progressTint="#FFFFFF"
+                android:thumbTint="#FFFFFF" />
+
+            <TextView
+                android:id="@+id/tvTime"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:text="00:00 / 00:00"
+                android:textColor="#E5E5EA"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <!-- 音频：播放/暂停 + 进度 + 时间（之前只有按钮没有进度条） -->
+        <LinearLayout
+            android:id="@+id/audioCtl"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="8dp"
+            android:paddingEnd="16dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/btnPlay"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:gravity="center"
+                android:text="▶"
+                android:textColor="#FFFFFF"
+                android:textSize="18sp" />
+
+            <SeekBar
+                android:id="@+id/seekAudio"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:max="1000"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                android:progressBackgroundTint="#66FFFFFF"
+                android:progressTint="#FFFFFF"
+                android:thumbTint="#FFFFFF" />
+
+            <TextView
+                android:id="@+id/tvAudioTime"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:text="00:00 / 00:00"
+                android:textColor="#E5E5EA"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/bar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:orientation="horizontal"
+            android:paddingStart="8dp"
+            android:paddingTop="2dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="10dp"
+            android:visibility="gone">
+
+            <Button
+                android:id="@+id/btnExport"
+                style="?android:attr/borderlessButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/vault_export"
+                android:textColor="@color/vault_text" />
+
+            <Button
+                android:id="@+id/btnRemove"
+                style="?android:attr/borderlessButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/vault_remove"
+                android:textColor="@color/vault_text" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <ProgressBar
+        android:id="@+id/progress"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:indeterminateTint="@color/vault_text"
+        android:visibility="gone" />
+
+</FrameLayout>

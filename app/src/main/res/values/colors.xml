@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 键盘配色：刻意不用主题色，避免跟随系统深浅色变化时出现"这个 App 会变色"的破绽 -->
+    <color name="kp_bg">#0B0B0D</color>
+    <color name="kp_text">#F2F2F7</color>
+    <color name="kp_text_dim">#8E8E93</color>
+    <color name="kp_pressed">#26FFFFFF</color>
+    <color name="kp_accent">#3A7AFE</color>
+
+    <!-- 计算器外壳：亮色，和系统自带的计算器观感一致 -->
+    <color name="calc_bg">#FFFFFF</color>
+    <color name="calc_text">#1C1C1E</color>
+    <color name="calc_fn">#8E8E93</color>
+    <color name="calc_op">#FF9F0A</color>
+    <color name="calc_op_text">#FFFFFF</color>
+    <color name="calc_pressed">#14000000</color>
+    <color name="calc_pressed_op">#33FFFFFF</color>
+
+    <!-- 保险箱：纯黑 -->
+    <color name="vault_bg">#000000</color>
+    <color name="vault_text">#E5E5EA</color>
+    <color name="vault_bar">#141416</color>
+
+    <!-- 四套图标的背景色 -->
+    <color name="ic_calc_bg">#4C6FFF</color>
+    <color name="ic_weather_bg">#2F6FED</color>
+    <color name="ic_notes_bg">#FFB300</color>
+    <color name="ic_scanner_bg">#263238</color>
+
+    <!-- 统一设计令牌（v1.0.6） -->
+    <color name="accent">#3A7AFE</color>
+    <color name="accent_dim">#2A5FD0</color>
+    <color name="surface">#141416</color>
+    <color name="surface_hi">#1E1E22</color>
+    <color name="divider">#26262B</color>
+    <color name="dlg_bg">#FFFFFF</color>
+    <color name="dlg_text">#17171C</color>
+    <color name="dlg_sub">#6E6E78</color>
+    <color name="key_num_bg">#F4F4F7</color>
+    <color name="key_fn_bg">#E8E8ED</color>
+    <color name="key_num_bg_pressed">#DCDCE2</color>
+    <color name="key_op_bg">#FF9F0A</color>
+    <color name="key_op_bg_pressed">#FFB84D</color>
+</resources>
