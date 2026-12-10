@@ -1109,12 +1109,40 @@ productFlavors {
 
 ## 五、构建产物
 
+产物由 **GitHub Actions** 产出（run 48562994692），不是本机打的：
+
 ```
-CalcVault-1.0.16-offline.apk   1,092,648 B   md5 588d7d4402c4b35df42ee4abe2fd66cc
-CalcVault-1.0.16-online.apk    1,097,976 B   md5 b5ac4148ee4ccb6f207c398ff9175f72
+CalcVault-1.0.16-offline.apk     870,856 B   sha256 c96eb856bcbff711a2b4b6af949ba528e4710b2ca5c6438e5179c9ded3848979
+CalcVault-1.0.16-online.apk      876,140 B   sha256 5e6480abb1dbdb40e0b055ed5820920d4f8bc443fb0dc625d023c62de9686e66
 ```
 
 `versionCode 17 / versionName 1.0.16`，`testOfflineReleaseUnitTest` 全绿。
+
+> 比本地包小了 220 KB：开源仓库里不放两张收款码位图，开源构建的「赞赏」里是
+> `qr_placeholder` 占位图，本地私有构建才有真码。
+
+## 六、构建管线：全部在 GitHub 上
+
+`.github/workflows/build.yml`：
+
+| 触发 | 行为 |
+| --- | --- |
+| push 到 main | 出两个签名 release 包，存成 artifact |
+| 打 tag `v1.0.x` | 额外自动建 Release，把两个 APK 挂上去 |
+| 手动 `workflow_dispatch` | 只出 artifact |
+
+签名私钥不入库，走仓库 Secrets：`KEYSTORE_BASE64` / `KEYSTORE_PASSWORD` / `KEY_ALIAS` / `KEY_PASSWORD`。
+
+两个坑：
+
+- 别用 `android-actions/setup-android@v3`：它内部执行 `sdkmanager "tools"`，新版 runner 镜像已经
+  没有这个包，会直接 `Failed to find package 'tools'` + exit 1。runner 自带 Android SDK，
+  自己 accept licenses、装 `platforms;android-35` + `build-tools;35.0.0` 就行。
+- `lintVital` 是 flavor 维度的，`-x lintVitalRelease` 会歧义报错，要写成
+  `-x lintVitalOfflineRelease -x lintVitalOnlineRelease`。
+
+发版一条命令：`bash tools/publish_repo.sh` —— 拉最近一次成功的 Actions artifact →
+按实际产物写 `version.json` 的 sha256 → 推源码 → `gh release upload --clobber`。
 
 > 踩坑记录：Coze 云盘（FUSE）会把扩展名为 `.apk` 的文件内容清成全 0（大小对、内容全零，
 > 连 `cp` / `dd` / `cat >` 都一样）。落盘时改名 `.apk.bin` 就正常，发 Release 前再还原成 `.apk`。
