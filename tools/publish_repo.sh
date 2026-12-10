@@ -19,10 +19,9 @@ REPO="linyue404/CalcVault"
 TAG="v1.0.16"
 LOG="$OUTDIR/publish.log"
 
-# 云盘（FUSE）会把扩展名为 .apk 的文件内容清成 0，所以落盘时改名 .apk.bin，
-# 推 GitHub 前再还原成 .apk 放 /tmp 里。
-MD5_OFF="588d7d4402c4b35df42ee4abe2fd66cc"
-MD5_ON="b5ac4148ee4ccb6f207c398ff9175f72"
+# 产物由 GitHub Actions 产出（主人要求：构建部署都在 GitHub 上做），
+# 本地只负责把 artifact 拉下来、写 version.json、推源码、挂 Release。
+# 云盘（FUSE）会把扩展名为 .apk 的文件内容清成 0，所以本地缓存才改名 .apk.bin。
 
 export GH_CONFIG_DIR="$ROOT/.runtime/gh"
 mkdir -p "$GH_CONFIG_DIR" "$OUTDIR" "$WORK" "$APKDIR"
@@ -49,14 +48,34 @@ echo "[1/5] 授权 OK"
 echo "[2/5] 取 APK"
 ON="$WORK/CalcVault-1.0.16-online.apk"
 OFF="$WORK/CalcVault-1.0.16-offline.apk"
-cp -f "$APKDIR/CalcVault-1.0.16-offline.apk.bin" "$OFF" || exit 20
-cp -f "$APKDIR/CalcVault-1.0.16-online.apk.bin" "$ON" || exit 20
-M_OFF=$(md5sum "$OFF" | awk '{print $1}')
-M_ON=$(md5sum "$ON" | awk '{print $1}')
-[ "$M_OFF" = "$MD5_OFF" ] || { echo "MD5_MISMATCH_OFFLINE $M_OFF"; exit 21; }
-[ "$M_ON" = "$MD5_ON" ] || { echo "MD5_MISMATCH_ONLINE $M_ON"; exit 21; }
+if [ "${LOCAL_APK:-0}" = "1" ]; then
+  # 兜底：沙箱本地包（LOCAL_APK=1 bash tools/publish_repo.sh）
+  cp -f "$APKDIR/CalcVault-1.0.16-offline.apk.bin" "$OFF" || exit 20
+  cp -f "$APKDIR/CalcVault-1.0.16-online.apk.bin" "$ON" || exit 20
+else
+  # 拉最近一次成功的 build-apk 运行的 artifact（最多等 10 分钟，等 CI 出包）
+  RUN_ID=""
+  for i in $(seq 1 30); do
+    RUN_ID=$(gh run list -R "$REPO" -w build-apk -b main -L 5 \
+      --json databaseId,status,conclusion \
+      -q '[.[] | select(.status=="completed" and .conclusion=="success")][0].databaseId' 2>/dev/null)
+    [ -n "$RUN_ID" ] && break
+    echo "  等 Actions 出包…（第 $i 次）"
+    sleep 20
+  done
+  [ -n "$RUN_ID" ] || { echo "NO_ACTIONS_ARTIFACT"; exit 22; }
+  rm -rf "$WORK/art"; mkdir -p "$WORK/art"
+  gh run download "$RUN_ID" -R "$REPO" -n CalcVault-release-apk -D "$WORK/art" || exit 23
+  cp -f "$WORK/art/CalcVault-1.0.16-offline.apk" "$OFF" || exit 20
+  cp -f "$WORK/art/CalcVault-1.0.16-online.apk" "$ON" || exit 20
+  echo "  artifact 来自 run $RUN_ID"
+fi
+# 防呆：被云盘清零的文件不是 zip（头 4 字节应为 PK\x03\x04）
+for f in "$OFF" "$ON"; do
+  [ "$(head -c 4 "$f" | od -An -tx1 | tr -d ' \n')" = "504b0304" ] || { echo "BAD_ZIP $f"; exit 21; }
+done
 SHA=$(sha256sum "$ON" | awk '{print $1}')
-echo "[2/5] online $(stat -c%s "$ON") bytes sha256=$SHA"
+echo "[2/5] offline $(stat -c%s "$OFF") / online $(stat -c%s "$ON") bytes sha256=$SHA"
 
 # ---- 3) 生成 version.json ---------------------------------------------------
 cat > "$PROJ/version.json" <<EOF
