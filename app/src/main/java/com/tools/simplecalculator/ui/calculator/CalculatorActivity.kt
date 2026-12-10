@@ -114,16 +114,23 @@ class CalculatorActivity : AppCompatActivity() {
     private fun showSponsor() {
         val view = layoutInflater.inflate(R.layout.dialog_sponsor, null)
         // 对话框里尺寸有限，二维码扫不动。点一下进全屏大图，再长按保存。
+        // 开源仓库里不放这两张收款码位图，找不到时回落到占位图，不会崩。
         view.findViewById<android.view.View>(R.id.qrWechat)?.setOnClickListener {
-            openQr(R.drawable.qr_wechat)
+            openQr(drawableId("qr_wechat"))
         }
         view.findViewById<android.view.View>(R.id.qrAlipay)?.setOnClickListener {
-            openQr(R.drawable.qr_alipay)
+            openQr(drawableId("qr_alipay"))
         }
         SimpleDialog.create(this)
             .custom(view)
             .positive(getString(android.R.string.ok))
             .show()
+    }
+
+    /** 按名字取 drawable；开源版没有收款码位图，回落到 qr_placeholder */
+    private fun drawableId(name: String): Int {
+        val id = resources.getIdentifier(name, "drawable", packageName)
+        return if (id != 0) id else resources.getIdentifier("qr_placeholder", "drawable", packageName)
     }
 
     private fun openQr(resId: Int) {
