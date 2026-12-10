@@ -3,6 +3,6 @@
   "versionName": "1.0.16",
   "notes": "· 帮助菜单新增「开源仓库」，一键跳到 GitHub\n· 帮助菜单新增「反馈与建议」，可直接发邮件或复制邮箱\n· 新增「检查更新」：发现新版本会弹窗，可直接下载并覆盖安装（数据不丢）\n· 联网版与离线版分开出包，离线版依旧零网络权限\n· 切视频时不再闪一帧被拉伸的旧画面\n· 双指缩放改为精确锚定，放大哪里就停在哪里",
   "apk": "https://github.com/linyue404/CalcVault/releases/download/v1.0.16/CalcVault-1.0.16-online.apk",
-  "sha256": "e9fa4cb55d5ad2de0fe5f0ca07f765bfe8b0eea8086b959fd0e33d386d36fd2f",
+  "sha256": "6b94346cba29601f9427b8e4ae2bb314e693250a3adc5a5c454f51616add265e",
   "page": "https://github.com/linyue404/CalcVault/releases/latest"
 }
