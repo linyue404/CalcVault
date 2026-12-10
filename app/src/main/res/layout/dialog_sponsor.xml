@@ -34,7 +34,7 @@
             android:layout_marginTop="16dp"
             android:contentDescription="@string/sponsor_wechat"
             android:scaleType="fitCenter"
-            android:src="@drawable/qr_placeholder" />
+            android:src="@drawable/qr_wechat" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -51,7 +51,7 @@
             android:layout_marginTop="14dp"
             android:contentDescription="@string/sponsor_alipay"
             android:scaleType="fitCenter"
-            android:src="@drawable/qr_placeholder" />
+            android:src="@drawable/qr_alipay" />
 
         <TextView
             android:layout_width="wrap_content"

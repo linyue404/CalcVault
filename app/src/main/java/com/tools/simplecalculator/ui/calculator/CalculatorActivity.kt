@@ -114,7 +114,8 @@ class CalculatorActivity : AppCompatActivity() {
     private fun showSponsor() {
         val view = layoutInflater.inflate(R.layout.dialog_sponsor, null)
         // 对话框里尺寸有限，二维码扫不动。点一下进全屏大图，再长按保存。
-        // 开源仓库里不放这两张收款码位图，找不到时回落到占位图，不会崩。
+        // 按名字取图而不是 R.drawable.xxx：万一哪天位图又被移出仓库（资源收缩会连引用一起删），
+        // 这里会回落到 qr_placeholder，不至于编译不过或运行崩溃。
         view.findViewById<android.view.View>(R.id.qrWechat)?.setOnClickListener {
             openQr(drawableId("qr_wechat"))
         }

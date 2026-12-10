@@ -1109,17 +1109,17 @@ productFlavors {
 
 ## 五、构建产物
 
-产物由 **GitHub Actions** 产出（run 48562994692），不是本机打的：
+产物由 **GitHub Actions** 产出（run 48567292187），不是本机打的：
 
 ```
-CalcVault-1.0.16-offline.apk     870,856 B   sha256 c96eb856bcbff711a2b4b6af949ba528e4710b2ca5c6438e5179c9ded3848979
-CalcVault-1.0.16-online.apk      876,140 B   sha256 5e6480abb1dbdb40e0b055ed5820920d4f8bc443fb0dc625d023c62de9686e66
+CalcVault-1.0.16-offline.apk     870,856 B   sha256 867d98b0442582d8152acdce7ee609fb9e8effc30cd984036e5160b64ce6eb15
+CalcVault-1.0.16-online.apk      876,300 B   sha256 6b94346cba29601f9427b8e4ae2bb314e693250a3adc5a5c454f51616add265e
 ```
 
 `versionCode 17 / versionName 1.0.16`，`testOfflineReleaseUnitTest` 全绿。
 
-> 比本地包小了 220 KB：开源仓库里不放两张收款码位图，开源构建的「赞赏」里是
-> `qr_placeholder` 占位图，本地私有构建才有真码。
+> 2026-12-10 起两张赞赏码位图也进了仓库（主人要求公开：不放进去赞赏功能就没意义），
+> 所以仓库构建和私有构建已经完全一致，只差 README 一份。
 
 ## 六、构建管线：全部在 GitHub 上
 

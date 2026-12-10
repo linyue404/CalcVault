@@ -45,6 +45,9 @@ gh api user -q .login || exit 11
 echo "[1/5] 授权 OK"
 
 # ---- 2) 取产物 --------------------------------------------------------------
+if [ "${ONLY_PUSH:-0}" = "1" ]; then
+  echo "[2/5] ONLY_PUSH=1，跳过取包与清单，只同步源码"
+else
 echo "[2/5] 取 APK"
 ON="$WORK/CalcVault-1.0.16-online.apk"
 OFF="$WORK/CalcVault-1.0.16-offline.apk"
@@ -89,6 +92,7 @@ cat > "$PROJ/version.json" <<EOF
 }
 EOF
 echo "[3/5] version.json 写好"
+fi
 
 # ---- 4) 推源码 --------------------------------------------------------------
 echo "[4/5] 同步源码"
@@ -106,12 +110,10 @@ find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
     --exclude='*.apk' --exclude='*.apk.bin' --exclude='*.aab' --exclude=local.properties . ) \
   | tar xf - || exit 32
 
-# 仓库版差异：二维码位图不入库 → 换成占位图；README 换成开源版；开发日志进 docs/
-mkdir -p app/src/main/res/drawable docs
-rm -f app/src/main/res/drawable-nodpi/qr_wechat.png app/src/main/res/drawable-nodpi/qr_alipay.png
-rmdir app/src/main/res/drawable-nodpi 2>/dev/null
-cp "$EXTRA/dialog_sponsor.xml" app/src/main/res/layout/dialog_sponsor.xml
-cp "$EXTRA/qr_placeholder.xml" app/src/main/res/drawable/qr_placeholder.xml
+# 仓库版差异：README 换成开源版、开发日志进 docs/
+# 赞赏码位图从 2026-12-10 起入库（主人明确要求公开，不然赞赏功能没意义），
+# 所以仓库构建和私有构建现在完全一致，只差 README。
+mkdir -p docs
 [ -f README.md ] && cp README.md docs/DEVLOG.md
 cp "$EXTRA/README.md" README.md
 cp "$EXTRA/LICENSE" LICENSE
@@ -131,6 +133,10 @@ git -c credential.helper='!f() { echo username=x-access-token; echo password=$GH
 echo "[4/5] 推送完成：$(git rev-list --count HEAD) commits, $(git ls-files | wc -l) files"
 
 # ---- 5) 发 Release ----------------------------------------------------------
+if [ "${ONLY_PUSH:-0}" = "1" ]; then
+  echo "=== PUBLISH DONE（仅推源码） $(date -u +%H:%M:%S) ==="
+  exit 0
+fi
 echo "[5/5] Release $TAG"
 if gh release view "$TAG" >/dev/null 2>&1; then
   echo "  已存在，补附件"
