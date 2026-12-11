@@ -1109,11 +1109,11 @@ productFlavors {
 
 ## 五、构建产物
 
-产物由 **GitHub Actions** 产出（run 48567292187），不是本机打的：
+产物由 **GitHub Actions** 产出（run 48589484125），不是本机打的：
 
 ```
-CalcVault-1.0.16-offline.apk     870,856 B   sha256 867d98b0442582d8152acdce7ee609fb9e8effc30cd984036e5160b64ce6eb15
-CalcVault-1.0.16-online.apk      876,300 B   sha256 6b94346cba29601f9427b8e4ae2bb314e693250a3adc5a5c454f51616add265e
+CalcVault-1.0.16-offline.apk   1,093,496 B   sha256 a4e140abba07c008e625c0d8bc01d9235ad31c830678f38c23cc054f59c268ff
+CalcVault-1.0.16-online.apk    1,098,932 B   sha256 49c19b9dc1cf011083751a505695b66b9f611cffefe8acc1e172d294d46e24c7
 ```
 
 `versionCode 17 / versionName 1.0.16`，`testOfflineReleaseUnitTest` 全绿。
@@ -1150,3 +1150,39 @@ CalcVault-1.0.16-online.apk      876,300 B   sha256 6b94346cba29601f9427b8e4ae2b
 
 > 踩坑记录：Coze 云盘（FUSE）会把扩展名为 `.apk` 的文件内容清成全 0（大小对、内容全零，
 > 连 `cp` / `dd` / `cat >` 都一样）。落盘时改名 `.apk.bin` 就正常，发 Release 前再还原成 `.apk`。
+
+## 七、v1.0.17（versionCode 18）— 连打多个 0 + 插入符
+
+### 问题
+
+计算器有个沿用了三十年的习惯：`0` 后面直接接数字，就把前导 `0` 替换掉（`0` → 按 `5` → `5`）。
+放在真计算器里没问题，放在这个 App 里是致命的：密码如果是 `007`，用户按 `0`、`0`、`7`，
+表达式会变成 `07`，`looksLikePin` 照样通过但算出来的 PIN 是错的 —— 于是 App **永远打不开**，
+而且没有任何提示，因为屏幕上看起来"我明明输了三位"。
+
+顺带一个操作缺陷：原来只能从末尾退格。密码打到第 6 位发现第 3 位按错了，
+只能全删重来。
+
+### 改法
+
+1. **删掉前导 0 替换逻辑**。`onDigit()` 里那段
+   `if (expr.length == 1 && expr[0] == '0' && digit != ".") expr.setLength(0)` 直接去掉。
+   输入什么就是什么，多几个 0 顶多难看，比打不开强。
+2. **显示区换成自绘视图** `CalcDisplayView : AppCompatTextView`，画一根插入符：
+   - 点一下数字区 → `Layout.getOffsetForHorizontal(0, x)` 反算出最近的那个字符间隙，光标挪过去；
+   - 光标位置 → `Layout.getPrimaryHorizontal(offset)` 求 x，画一根 2.4dp 橙色（`#FF8A00`）竖线，
+     `Handler` 每 550ms 闪一次，和系统输入框一个节奏；
+   - 退格删的是**光标左边那一位**（`deleteCharAt(caret - 1)`），不再固定删末尾；
+   - 数字从光标处插入，`expr.insert(caret, digit)`；
+   - 小数点按"光标所在数字段"判断是否已存在，避免 `1.2.3`。
+3. **运算符统一接到末尾**。光标停在 `12|3` 中间按 `+`，如果就地插入会得到 `12+3`，
+   用户以为只是"接着算"，结果整串都变了 —— 所以按运算符先把光标跳到末尾。
+4. 光标只在输入状态出现；按 `=` 立刻隐藏（否则和"结果是算出来的"这件事冲突）。
+
+### 为什么不用 EditText
+
+`EditText` 一行代码就能有光标，但会带出输入法、长按选中、复制粘贴菜单、`ActionMode` 那套浮层。
+一个"计算器"弹出输入法，伪装当场破功。所以宁可自己画线、自己算坐标。
+
+`SetupActivity` 那边不用改：PIN 全程走 `CharArray`，从来没有 `toInt()`，
+前导 0 天然保留（`"007".toCharArray()` 就是三个字符）。

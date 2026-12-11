@@ -47,6 +47,16 @@ class CalculatorActivity : AppCompatActivity() {
     private val router by lazy { PasswordRouter(this) }
 
     private val expr = StringBuilder()
+
+    /**
+     * 插入符位置（0..expr.length）。
+     *
+     * 为什么要它：密码可以是 "007" 这种带前导 0 的，而普通计算器会把 "0" 后面接数字
+     * 理解成"替换掉前导 0"，那样用户永远打不出 007，等于把自己锁在门外。
+     * 所以这里不再做前导 0 替换 —— 输入什么就是什么；想改中间某一位，
+     * 点一下数字区把光标挪过去，退格就删那一位。
+     */
+    private var caret = 0
     private var resultText = "0"
     private var justEvaluated = false
     private var routing = false
@@ -63,6 +73,13 @@ class CalculatorActivity : AppCompatActivity() {
         // 长按 "=" = 指纹解锁（只有开启过才会响应，否则静默无反应，和真计算器长按一样）
         binding.keypad.longPressListener = { if (it == "=") tryBiometric() }
         binding.help.setOnClickListener { showHelpMenu() }
+        // 点数字区 = 把光标挪到最近的那个字符间隙
+        binding.result.onCaretPick = { idx ->
+            if (!justEvaluated) {
+                caret = idx
+                render()
+            }
+        }
         clearDisplay()
     }
 
@@ -247,22 +264,43 @@ class CalculatorActivity : AppCompatActivity() {
     private fun onDigit(digit: String) {
         if (justEvaluated) {
             expr.setLength(0)
+            caret = 0
             resultText = "0"
             justEvaluated = false
         }
         if (expr.length >= MAX_LEN) return
 
-        // "0" 后面直接接数字时替换掉前导 0（计算器行为）
-        if (expr.length == 1 && expr[0] == '0' && digit != ".") {
-            expr.setLength(0)
-        }
+        // 注意：这里刻意**不**做"前导 0 被替换"的处理。
+        // 计算器惯例是 0 后面接 5 变成 5，但那样 "007" 这种密码就打不出来了，
+        // 用户会被自己的密码锁在门外。多打几个 0 无非是显示难看，比打不开强。
         if (digit == ".") {
-            val tail = expr.substring(expr.lastIndexOfAny(charArrayOf('+', '-', '*', '/')).coerceAtLeast(0))
-            if (tail.contains('.')) return
-            if (tail.isEmpty()) expr.append('0')
+            val (start, end) = numberSpanAt(caret)
+            if (expr.substring(start, end).contains('.')) return
+            if (start == end) {
+                // 光标正好在某个数字段外面：补成 "0."，和真计算器一样
+                expr.insert(caret, "0.")
+                caret += 2
+                render()
+                return
+            }
+            expr.insert(caret, '.')
+            caret += 1
+            render()
+            return
         }
-        expr.append(digit)
+
+        expr.insert(caret, digit)
+        caret += 1
         render()
+    }
+
+    /** 光标所在的数字段（连续的数字与小数点）在 expr 里的范围 */
+    private fun numberSpanAt(pos: Int): Pair<Int, Int> {
+        var start = pos.coerceIn(0, expr.length)
+        while (start > 0 && (expr[start - 1].isDigit() || expr[start - 1] == '.')) start--
+        var end = pos.coerceIn(0, expr.length)
+        while (end < expr.length && (expr[end].isDigit() || expr[end] == '.')) end++
+        return start to end
     }
 
     private fun onOperator(op: String) {
@@ -271,8 +309,15 @@ class CalculatorActivity : AppCompatActivity() {
             expr.append(resultText)
             justEvaluated = false
         }
+        // 光标停在中间时，运算符一律接到末尾：
+        // 往 "12|3" 中间插一个 ×，得到 "12×3" 没问题，但插 + 会变成 "12+3"，
+        // 用户以为自己只是"接着算"，结果整串都变了。统一收到末尾最符合直觉。
+        caret = expr.length
         if (expr.isEmpty()) {
-            if (op == "-") expr.append('-')
+            if (op == "-") {
+                expr.append('-')
+                caret = 1
+            }
             render()
             return
         }
@@ -281,6 +326,7 @@ class CalculatorActivity : AppCompatActivity() {
             expr.setLength(expr.length - 1)
         }
         expr.append(displayOp(op))
+        caret = expr.length
         render()
     }
 
@@ -289,7 +335,11 @@ class CalculatorActivity : AppCompatActivity() {
             clearDisplay()
             return
         }
-        if (expr.isNotEmpty()) expr.deleteCharAt(expr.length - 1)
+        // 删的是光标左边那一位，不是末尾 —— 光标在中间时就能定点改
+        if (caret > 0) {
+            expr.deleteCharAt(caret - 1)
+            caret -= 1
+        }
         render()
     }
 
@@ -313,6 +363,8 @@ class CalculatorActivity : AppCompatActivity() {
             }
         }
         justEvaluated = true
+        caret = expr.length
+        binding.result.caretVisible = false
 
         // 第二步：后台试密码，不影响上面已经画出来的界面
         maybeRoute(input)
@@ -374,16 +426,23 @@ class CalculatorActivity : AppCompatActivity() {
     // ---- 显示 --------------------------------------------------------------
 
     private fun render() {
-        binding.expr.text = expr.toString()
-        binding.result.text = if (justEvaluated) resultText else expr.toString().ifEmpty { "0" }
+        val text = expr.toString()
+        binding.expr.text = text
+        binding.result.text = if (justEvaluated) resultText else text.ifEmpty { "0" }
+        binding.result.caret = if (justEvaluated) 0 else caret
+        // 空输入时显示的是占位 "0"，这时候光标没有意义，藏起来更像计算器
+        binding.result.caretVisible = !justEvaluated && text.isNotEmpty()
     }
 
     private fun clearDisplay() {
         expr.setLength(0)
+        caret = 0
         resultText = "0"
         justEvaluated = false
         binding.expr.text = ""
         binding.result.text = "0"
+        binding.result.caret = 0
+        binding.result.caretVisible = false
     }
 
     private fun displayOp(op: String): String = when (op) {

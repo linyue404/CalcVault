@@ -16,8 +16,15 @@ OUTDIR="$ROOT/.runtime/build"
 EXTRA="$ROOT/.runtime/repo"
 WORK="/tmp/pub"
 REPO="linyue404/CalcVault"
-TAG="v1.0.16"
 LOG="$OUTDIR/publish.log"
+
+# 版本号从 app/build.gradle.kts 读，别再手改脚本里的常量
+VERSION=$(grep -m1 'versionName' "$PROJ/app/build.gradle.kts" | sed -E 's/.*"([^"]+)".*/\1/')
+VCODE=$(grep -m1 'versionCode' "$PROJ/app/build.gradle.kts" | sed -E 's/[^0-9]*([0-9]+).*/\1/')
+TAG="v$VERSION"
+NOTES='· 计算器可以连打多个 0 了：密码带前导 0（比如 007）也能输进去
+· 数字区支持插入符：点一下任意两位之间，退格就删那一位
+· 修掉 CDN 缓存旧清单导致「检查更新」看不到新版本的问题' 
 
 # 产物由 GitHub Actions 产出（主人要求：构建部署都在 GitHub 上做），
 # 本地只负责把 artifact 拉下来、写 version.json、推源码、挂 Release。
@@ -48,29 +55,33 @@ echo "[1/5] 授权 OK"
 if [ "${ONLY_PUSH:-0}" = "1" ]; then
   echo "[2/5] ONLY_PUSH=1，跳过取包与清单，只同步源码"
 else
-echo "[2/5] 取 APK"
-ON="$WORK/CalcVault-1.0.16-online.apk"
-OFF="$WORK/CalcVault-1.0.16-offline.apk"
+export VERSION VCODE TAG REPO NOTES
+echo "[2/5] 取 APK（$TAG）"
+ON="$WORK/CalcVault-$VERSION-online.apk"
+OFF="$WORK/CalcVault-$VERSION-offline.apk"
 if [ "${LOCAL_APK:-0}" = "1" ]; then
   # 兜底：沙箱本地包（LOCAL_APK=1 bash tools/publish_repo.sh）
-  cp -f "$APKDIR/CalcVault-1.0.16-offline.apk.bin" "$OFF" || exit 20
-  cp -f "$APKDIR/CalcVault-1.0.16-online.apk.bin" "$ON" || exit 20
+  cp -f "$APKDIR/CalcVault-$VERSION-offline.apk.bin" "$OFF" || exit 20
+  cp -f "$APKDIR/CalcVault-$VERSION-online.apk.bin" "$ON" || exit 20
 else
-  # 拉最近一次成功的 build-apk 运行的 artifact（最多等 10 分钟，等 CI 出包）
+  # 拉"当前 main HEAD"那次成功的 build-apk 运行的 artifact。
+  # 必须按 headSha 对齐：否则刚发版时 main 上最新成功的 run 还是上一版，
+  # 会把旧包当成新包挂上去（1.0.17 的包名去找 1.0.16 的产物，直接报错）。
+  TARGET_SHA=$(gh api "repos/$REPO/commits/main" -q .sha 2>/dev/null)
   RUN_ID=""
   for i in $(seq 1 30); do
-    RUN_ID=$(gh run list -R "$REPO" -w build-apk -b main -L 5 \
-      --json databaseId,status,conclusion \
-      -q '[.[] | select(.status=="completed" and .conclusion=="success")][0].databaseId' 2>/dev/null)
+    RUN_ID=$(gh run list -R "$REPO" -w build-apk -b main -L 10 \
+      --json databaseId,status,conclusion,headSha \
+      -q "[.[] | select(.headSha==\"$TARGET_SHA\" and .status==\"completed\" and .conclusion==\"success\")][0].databaseId" 2>/dev/null)
     [ -n "$RUN_ID" ] && break
-    echo "  等 Actions 出包…（第 $i 次）"
+    echo "  等 Actions 出包…（第 $i 次，等 ${TARGET_SHA:0:7}）"
     sleep 20
   done
   [ -n "$RUN_ID" ] || { echo "NO_ACTIONS_ARTIFACT"; exit 22; }
   rm -rf "$WORK/art"; mkdir -p "$WORK/art"
   gh run download "$RUN_ID" -R "$REPO" -n CalcVault-release-apk -D "$WORK/art" || exit 23
-  cp -f "$WORK/art/CalcVault-1.0.16-offline.apk" "$OFF" || exit 20
-  cp -f "$WORK/art/CalcVault-1.0.16-online.apk" "$ON" || exit 20
+  cp -f "$WORK/art/CalcVault-$VERSION-offline.apk" "$OFF" || exit 20
+  cp -f "$WORK/art/CalcVault-$VERSION-online.apk" "$ON" || exit 20
   echo "  artifact 来自 run $RUN_ID"
 fi
 # 防呆：被云盘清零的文件不是 zip（头 4 字节应为 PK\x03\x04）
@@ -78,19 +89,23 @@ for f in "$OFF" "$ON"; do
   [ "$(head -c 4 "$f" | od -An -tx1 | tr -d ' \n')" = "504b0304" ] || { echo "BAD_ZIP $f"; exit 21; }
 done
 SHA=$(sha256sum "$ON" | awk '{print $1}')
+export SHA
 echo "[2/5] offline $(stat -c%s "$OFF") / online $(stat -c%s "$ON") bytes sha256=$SHA"
 
 # ---- 3) 生成 version.json ---------------------------------------------------
-cat > "$PROJ/version.json" <<EOF
-{
-  "versionCode": 17,
-  "versionName": "1.0.16",
-  "notes": "· 帮助菜单新增「开源仓库」，一键跳到 GitHub\n· 帮助菜单新增「反馈与建议」，可直接发邮件或复制邮箱\n· 新增「检查更新」：发现新版本会弹窗，可直接下载并覆盖安装（数据不丢）\n· 联网版与离线版分开出包，离线版依旧零网络权限\n· 切视频时不再闪一帧被拉伸的旧画面\n· 双指缩放改为精确锚定，放大哪里就停在哪里",
-  "apk": "https://github.com/$REPO/releases/download/$TAG/CalcVault-1.0.16-online.apk",
-  "sha256": "$SHA",
-  "page": "https://github.com/$REPO/releases/latest"
+python3 - "$PROJ/version.json" <<PY
+import json, sys, os
+notes = os.environ.get("NOTES", "").strip()
+data = {
+    "versionCode": int(os.environ["VCODE"]),
+    "versionName": os.environ["VERSION"],
+    "notes": notes,
+    "apk": f"https://github.com/{os.environ['REPO']}/releases/download/{os.environ['TAG']}/CalcVault-{os.environ['VERSION']}-online.apk",
+    "sha256": os.environ["SHA"],
+    "page": f"https://github.com/{os.environ['REPO']}/releases/latest",
 }
-EOF
+open(sys.argv[1], "w", encoding="utf-8").write(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+PY
 echo "[3/5] version.json 写好"
 fi
 
@@ -142,31 +157,10 @@ if gh release view "$TAG" >/dev/null 2>&1; then
   echo "  已存在，补附件"
   gh release upload "$TAG" "$ON" "$OFF" --clobber || echo "UPLOAD_FAILED"
 else
-  cat > "$WORK/notes.md" <<EOF
-## CalcVault 1.0.16
-
-- 帮助菜单新增「开源仓库」，一键跳转 GitHub
-- 帮助菜单新增「反馈与建议」：可直接发邮件，或复制邮箱
-- 新增「检查更新」：发现新版本弹窗提示，可直接下载并覆盖安装（数据不丢）
-- 拆成离线版 / 联网版两个包，离线版依旧零网络权限
-- 切视频时不再闪一帧被拉伸的旧画面
-- 双指缩放改为精确锚定，放大哪里就停在哪里
-
-### 下载
-
-| 文件 | 说明 |
-| --- | --- |
-| CalcVault-1.0.16-offline.apk | 零网络权限，检查更新走浏览器下载页 |
-| CalcVault-1.0.16-online.apk | 含 INTERNET，应用内自动检查更新 |
-
-两个包签名相同，可互相覆盖安装。
-
-\`\`\`
-sha256(online) = $SHA
-\`\`\`
-EOF
+  printf '## CalcVault %s\n\n%s\n\n### 下载\n\n| 文件 | 说明 |\n| --- | --- |\n| CalcVault-%s-offline.apk | 零网络权限，检查更新走浏览器下载页 |\n| CalcVault-%s-online.apk | 含 INTERNET，应用内自动检查更新 |\n\n两个包签名相同，可互相覆盖安装。\n\n```\nsha256(online) = %s\n```\n' \
+    "$VERSION" "$NOTES" "$VERSION" "$VERSION" "$SHA" > "$WORK/notes.md"
   gh release create "$TAG" "$ON" "$OFF" \
-    --title "CalcVault 1.0.16" --notes-file "$WORK/notes.md" || exit 40
+    --title "CalcVault $VERSION" --notes-file "$WORK/notes.md" || exit 40
 fi
 gh release view "$TAG" --json url,assets -q '.url' 2>/dev/null
 echo "=== PUBLISH DONE $(date -u +%H:%M:%S) ==="

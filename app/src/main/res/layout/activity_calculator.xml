@@ -32,7 +32,8 @@
             android:textColor="@color/calc_fn"
             android:textSize="19sp" />
 
-        <TextView
+        <!-- 自绘插入符的显示区：点一下就能把光标挪到任意两位数字之间 -->
+        <com.tools.simplecalculator.ui.calculator.CalcDisplayView
             android:id="@+id/result"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

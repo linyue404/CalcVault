@@ -22,8 +22,8 @@ android {
         applicationId = "com.tools.simplecalculator"
         minSdk = 26          // 26+ 才有完整的文件级加密与 Keystore AES-GCM 支持
         targetSdk = 35
-        versionCode = 17
-        versionName = "1.0.16"
+        versionCode = 18
+        versionName = "1.0.17"
 
         // 只打包中英文，减小体积、减少可被静态分析的资源
         resourceConfigurations += listOf("zh", "en")
